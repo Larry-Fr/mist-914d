@@ -40,26 +40,6 @@ id,mg
 
 按任务补充清洗表、统计结果、图、报告和可复跑脚本。保留来源行或键、原值、规则和变更后值。一个独立样本可能贡献多次观测，应注明 n 的口径。数值 0 和布尔值 false 均可有业务含义。
 
-## Claims 同源与复合键
-
-建议脚本先构造一份未舍入 `claims`，再由它写出所有交付视图。每条记录至少包含以下字段：
-
-```python
-{
-    "endpoint": "weight", "group": "Treatment", "metric": "mean_change",
-    "direction": "followup - baseline", "value": -0.6666666667,
-    "unit": "kg", "n": 3, "ids": ["P05", "P06", "P08"]
-}
-```
-
-JSON、Markdown、正文关键句、图注和图源数据必须从同一列表生成。多终点的绑定键固定为 `(endpoint, group, metric, direction, unit, n)`。JSON 中 `endpoint` 和 `group` 必须是独立字段，`weight/Treatment` 这类组合标签只用于显示。用 `claim_checks` 检查重复键、缺少 endpoint、组名碰撞以及单位、方向和 n 冲突。原始组名应保留，只有真实碰撞才增加消歧标签。
-
-最后统一舍入。真零写 `0`，小于显示精度的非零值写科学计数法或明确上界，不能把非零值静默写成 `0.00`。单位、方向和分母从 claim 回填，不能在正文另写一份。
-
-## Changed-input 回读门
-
-交付前把原始输入和脚本复制到干净目录，修改一个可预测的输入值或缺失状态，重跑 `output/run.py`，再回读 `result.json`、报告关键句和图源数据。新值必须在三处同步出现，旧数字和旧排除对象必须消失。检查失败时将状态写为 `needs_review` 或 `partial`，不能继续以 `success` 交付。该门只用于交付前验证，不要求建立新的执行器。
-
 ## 登记与恢复
 
 `KIT` 指向 scripts/pipeline_kit.py。示例从已有的清洗表开始。只有发现主分析取错样本时才执行第二行。修复后实际重算，再登记完成的阶段。
