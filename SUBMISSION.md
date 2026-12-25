@@ -18,12 +18,13 @@
   3. **按需成员核对与阶段回退**：`check_membership` 保留重复次数校验观测键；`checkpoint`（`stage_ledger.py`）记录产物 SHA-256，并在失败回退时使目标及下游失效、返回 `resume_stage`；
   4. `pipeline_kit.py audit`：严格只读 10 项分级校验（契约防 Schema 泄漏、路径存在性、分组表对齐、脚本 AST 与媒体探针），最多定向修复两轮，无法完成时诚实标 `partial`/`needs_review`/`failed`。
 
-### 开箱自测命令
+### 开箱自测与可复算基准命令
 
-在 Skill 根目录一条命令即可跑通完整五段流水线、等量换 ID 拦截、阶段回退重算、单源 SVG/报告生成、只读审计与干净目录独立复跑：
+在 Skill 根目录两条命令即可分别跑通一键自测，以及基于独立公开数据集 `ToothGrowth`（60 行，非官方案例）的完整五段流水线与故障注入对照复算（完整目录与用法见根目录 `README.md`）：
 
 ```bash
 python3 -B scripts/selftest.py
+python3 -B scripts/benchmark_demo.py
 ```
 
 ### 最小调用示例（示例数据，不冒充官方案例）
@@ -91,9 +92,10 @@ with tempfile.TemporaryDirectory() as tmp:
 
 | 本地验证维度 | 对比基线 | 本版本实测 | 说明 |
 |---|---:|---:|---|
+| 公开数据集可复算基准 (`scripts/benchmark_demo.py`) | 无核对基线 `0/5` 拦截 | **`5/5` 拦截 · 0 误报** | `ToothGrowth` 60 行五段流水线产物见 `examples/`，独立复跑一致 |
 | 端到端 4 案例脚本回归 (`eval_compare.py`) | 4 类注入故障未拦截 | **4/4 全通过 · 4/4 故障检出** | 全部 `audit rc=0`（0 ERROR/0 WARN），可执行案例复跑 `3/3` 一致 |
 | 故障注入：等量换 ID / 均值交换 / 样本量错位 | 旧版审计 0/27 | **27/27 · 25/27 · 20/27** | 27 份合法重排对照均为 **0 误报** |
 | 数值精度修复（对照 SciPy 1.15.3） | 极端尺度 Welch `p=0.99999` | **`p=3.747e-17` 精确对齐** | 同步修复 Bonferroni 派发与 Wine 秩效应量 `H/(N-1)` |
-| 开箱自测 (`scripts/selftest.py`) & 全量单测 | — | **`SELFTEST_OK` · 88/88 OK** | `check_submission.py` 0 FAIL / 0 WARN，脱离开发目录可复跑 |
+| 开箱自测 (`scripts/selftest.py`) & 规范体检 | — | **`SELFTEST_OK` · 0 FAIL / 0 WARN** | 完整 `README.md` + 可复算基准，脱离开发目录可复跑 |
 
 **适用边界与限制**：本 Skill 不自动替 Agent 决定业务口径，也不支持视觉看图检查（依赖纯标准库媒体探针与源数据回查）；遇损坏输入、`n<3` 或零方差列时诚实降级并披露 `uncertainty` 与 `limits`。

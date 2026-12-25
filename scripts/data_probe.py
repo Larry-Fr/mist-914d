@@ -171,10 +171,11 @@ def parse_output_contract(case_obj: Any) -> dict[str, Any]:
                 if isinstance(blk.get("properties"), dict):
                     props.update(blk["properties"])
                 if isinstance(blk.get("required"), list):
-                    req_list.extend(str(x) for x in blk["required"] if str(x) not in SCHEMA_META_KEYS)
+                    req_list.extend(str(x) for x in blk["required"] if str(x) not in {"$schema", "properties", "required", "$defs", "definitions", "allOf"})
+            _struct_meta = {"$schema", "properties", "required", "$defs", "definitions", "allOf"}
             req = list(dict.fromkeys(req_list))
-            opt = [str(k) for k in props if str(k) not in SCHEMA_META_KEYS and str(k) not in req]
-            ftypes = {str(k): str(v.get("type") or "") for k, v in props.items() if isinstance(v, dict) and str(k) not in SCHEMA_META_KEYS}
+            opt = [str(k) for k in props if str(k) not in _struct_meta and str(k) not in req]
+            ftypes = {str(k): str(v.get("type") or "") for k, v in props.items() if isinstance(v, dict) and str(k) not in _struct_meta}
             return {"mode": "json_schema", "required_keys": req, "optional_keys": opt, "schema_meta_keys": meta_found, "raw_summary": f"json_schema: {len(req)} required, {len(opt)} optional", "field_types": ftypes, "explicit_artifact_keys": [k for k in (req + opt) if _is_art_key(k)]}
         keys = [str(k) for k in raw if str(k) not in SCHEMA_META_KEYS]
         ftypes = {str(k): (v if isinstance(v, str) else "") for k, v in raw.items() if str(k) not in SCHEMA_META_KEYS}
@@ -377,3 +378,21 @@ def probe_data_files(input_dir: Path | str) -> list[dict[str, Any]]:
                 probed = {"kind": fp.suffix.lstrip(".").lower() or "unknown", "corrupted": True, "error": str(exc)}
             results.append({"path": str(fp), "name": fp.name, "role": classify_role(fp.name, fp), **probed})
     return results
+
+def build_contract_skeleton(case_obj: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any]:
+    """Build a clean result.json starter skeleton with zero JSON-Schema meta keys."""
+    meta = {"$schema", "properties", "required", "$defs", "definitions", "allOf", "anyOf", "oneOf", "additionalProperties"}
+    ftypes = contract.get("field_types") or {}
+    defaults = {"string": "", "array": [], "object": {}, "number": None, "integer": None, "boolean": False}
+    skel: dict[str, Any] = {"case_id": case_obj.get("case_id", ""), "status": "partial"}
+    for key in contract.get("required_keys") or []:
+        if key in meta or key in skel:
+            continue
+        t = ftypes.get(key)
+        skel[key] = defaults.get(t[0] if isinstance(t, list) and t else t, None)
+    oc = case_obj.get("output_contract")
+    strict_closed = isinstance(oc, dict) and oc.get("additionalProperties") is False
+    for k, v in (("sources", []), ("change_records", []), ("uncertainty", [])):
+        if k not in skel and (not strict_closed or k in ftypes):
+            skel[k] = v
+    return skel

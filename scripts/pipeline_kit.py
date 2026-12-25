@@ -99,12 +99,22 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         warnings.append(case_err)
     task_file = next((p for p in (input_dir / "task.md", input_dir.parent / "task.md", work_dir / "task.md") if p.is_file()), None)
     data_files = data_probe.probe_data_files(input_dir) if input_dir.is_dir() else []
+    contract = data_probe.parse_output_contract(case_obj or {})
+    stage1_ok = False
+    if not (work_dir / "checkpoints.json").exists():
+        in_paths = [Path(d["path"]) for d in data_files if d.get("path") and not d.get("corrupted") and Path(d["path"]).is_file() and Path(d["path"]).stat().st_size > 0]
+        if in_paths:
+            try:
+                checkpoint(work_dir, 1, "inspect_ingest", artifacts=in_paths, note="auto-recorded input digests by inspect")
+                stage1_ok = True
+            except (OSError, ValueError):
+                pass
     payload = {
         "case_id": str((case_obj or {}).get("case_id", "")), "input_dir": str(input_dir), "work_dir": str(work_dir),
         "case_path": str(case_path), "case_parse_error": case_err, "task_md_path": str(task_file) if task_file else None,
         "task_md_summary": _read_text(task_file, max_chars=800).strip() if task_file else "",
-        "output_contract": data_probe.parse_output_contract(case_obj or {}),
-        "environment": data_probe.probe_environment(input_dir, work_dir),
+        "output_contract": contract, "contract_skeleton": data_probe.build_contract_skeleton(case_obj or {}, contract),
+        "stage1_checkpoint_recorded": stage1_ok, "environment": data_probe.probe_environment(input_dir, work_dir),
         "data_files": data_files, "risk_alerts": _collect_inspect_risks(data_files), "warnings": warnings,
     }
     _write_json_out(payload, args.out)

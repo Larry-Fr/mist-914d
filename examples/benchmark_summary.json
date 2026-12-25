@@ -1,0 +1,43 @@
+{
+  "kind": "reproducible_public_example_benchmark",
+  "note": "Illustrative benchmark on public ToothGrowth (1947) dataset; not a formal contest case.",
+  "dataset": {
+    "name": "ToothGrowth (Crampton 1947)",
+    "rows": 60,
+    "groups": [
+      "OJ",
+      "VC"
+    ],
+    "doses_mg": [
+      0.5,
+      1.0,
+      2.0
+    ]
+  },
+  "pipeline_results": {
+    "oj_mean_mm": 20.663333,
+    "vc_mean_mm": 16.963333,
+    "mean_diff_mm": 3.7,
+    "two_group_method": "student_t",
+    "two_group_p_value": 0.060393,
+    "multi_dose_method": "oneway_anova",
+    "multi_dose_p_value": 9.532727e-16,
+    "audit_errors": 0,
+    "audit_warnings": 0,
+    "standalone_replay_exact_match": true
+  },
+  "controlled_comparison": {
+    "naive_no_check_baseline_detected": "0/5",
+    "skill_detected": "5/5",
+    "fault_matrix": {
+      "equal_count_id_swap": true,
+      "swapped_group_means": true,
+      "wrong_group_n": true,
+      "nonfinite_json": true,
+      "schema_key_leak": true
+    },
+    "legitimate_row_reorder_false_positives": 0,
+    "welch_1e_8_scale_invariant": true
+  },
+  "elapsed_sec": 1.113
+}
